@@ -2,6 +2,15 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.2.1] — 2026-12-21
+
+### 发布
+
+- 发布 npm 包 [`@solitude_zy/dsh-todo@0.2.1`](https://www.npmjs.com/package/@solitude_zy/dsh-todo)（`publishConfig.access: public`）；npm 上的 `dsh-todo` 已被其他作者占用。
+- 包名、`cordis.patch.yml` 的 `name`、Host 导出的 `name` 与 Client 模块 id 统一为 `@solitude_zy/dsh-todo`；行 id（`dsh-todo`）、HTTP 路由、数据目录与工具名保持不变。
+- 声明 `engines.dsh: ">=0.3.0-rc.4 <0.4.0"`；包内附带 `LICENSE`。
+- README 增加 npm 安装方式与 npm 徽章。
+
 ## [0.2.0] — 2026-12-21
 
 ### 新增
@@ -36,5 +45,6 @@
 - 在 DSH `0.3.0-rc.4`、Windows 11 上完成实际运行验证。
 - 非官方社区插件，与 DeepSeek 官方无关。
 
+[0.2.1]: https://github.com/SolitudeZY/dsh-todo/releases/tag/v0.2.1
 [0.2.0]: https://github.com/SolitudeZY/dsh-todo/releases/tag/v0.2.0
 [0.1.0]: https://github.com/SolitudeZY/dsh-todo/releases/tag/v0.1.0

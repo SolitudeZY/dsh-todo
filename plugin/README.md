@@ -17,13 +17,15 @@
 
 ## 安装
 
-在 DSH Desktop 的 **插件 → 添加插件** 中填入本目录（`plugin/`）的绝对路径；或在仓库根目录执行：
-
 ```sh
-dsh plugin --profile desktop add "file:<repo>/dsh-todo/plugin"
+dsh plugin --profile desktop add @solitude_zy/dsh-todo
 ```
 
-测试环境：DSH `0.3.0-rc.4` · Windows 11。
+或在 DSH Desktop 的 **插件 → 添加插件** 中输入 `@solitude_zy/dsh-todo`。
+
+从源码安装：在 **插件 → 添加插件** 中填入本仓库 `plugin/` 目录的绝对路径，或执行 `dsh plugin --profile desktop add "file:<repo>/dsh-todo/plugin"`。
+
+测试环境：DSH `0.3.0-rc.4` · Windows 11。`engines.dsh: >=0.3.0-rc.4 <0.4.0`。npm：<https://www.npmjs.com/package/@solitude_zy/dsh-todo>。
 
 ## 使用速查
 

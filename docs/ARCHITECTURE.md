@@ -1,10 +1,10 @@
 # dsh-todo 架构说明
 
-> 对应版本：v0.2.0。面向想读源码、排障或参与贡献的开发者；安装与使用请看[根目录 README](../README.md)。
+> 对应版本：v0.2.1。面向想读源码、排障或参与贡献的开发者；安装与使用请看[根目录 README](../README.md)。
 
 ## 概览
 
-dsh-todo 是一个标准的 DSH bundle：一个 Host 插件（Node）加一个 Client 浮层（浏览器），存储在本地 JSON 文件里。
+dsh-todo 是一个标准的 DSH bundle（npm 包名 `@solitude_zy/dsh-todo`）：一个 Host 插件（Node）加一个 Client 浮层（浏览器），存储在本地 JSON 文件里。
 
 ![架构总览](assets/architecture.svg)
 
@@ -12,8 +12,8 @@ dsh-todo 是一个标准的 DSH bundle：一个 Host 插件（Node）加一个 C
 | --- | --- | --- |
 | Host | `plugin/index.js` | `TodoStore`、HTTP 路由、`todo` 工具；零 `@deepseek-ai/*` 依赖 |
 | Client | `plugin/client.js` | 挂在 `shell.overlay` 的浮窗；通过同源 `fetch` 读写 |
-| 挂载声明 | `plugin/cordis.patch.yml` | 插入一行 `id: dsh-todo`、`name: dsh-todo` |
-| 清单 | `plugin/package.json` | `dsh.bundle.patch`、`dsh.client`（`platform: web`、`immediately: true`） |
+| 挂载声明 | `plugin/cordis.patch.yml` | 插入一行 `id: dsh-todo`、`name: '@solitude_zy/dsh-todo'` |
+| 清单 | `plugin/package.json` | 包名 `@solitude_zy/dsh-todo`；`dsh.bundle.patch`、`dsh.client`（`platform: web`、`immediately: true`）；`engines.dsh: >=0.3.0-rc.4 <0.4.0` |
 
 整个插件没有构建步骤：Host 入口直接是 ESM，Client 入口是 `window.__ModuleLoader__.load(...)` 手写模块，只从宿主的模块表 `require('react')`。
 
@@ -149,7 +149,7 @@ Host 在 `apply(ctx)` 里调用 `ctx.tools.register(createTool(store))`。工具
 
 ## 客户端设计
 
-- 入口：`plugin/client.js` 调用 `window.__ModuleLoader__.load({ id: 'dsh-todo', factory(require) { ... } })`；React 由 DSH 提供；
+- 入口：`plugin/client.js` 调用 `window.__ModuleLoader__.load({ id: '@solitude_zy/dsh-todo', factory(require) { ... } })`（客户端入口 id 与包名一致）；React 由 DSH 提供；
 - 注入：`inject: ['slots', 'locale']`；`ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'dsh-todo.float', order: 30, locale: 'dsh-todo', inject: () => ({ openSession }) }, TodoFloat))`；
 - 样式：只用 `--dsw-alias-*` 主题变量（亮/暗自动跟随）；CSS 写在模块里，无外部样式文件；
 - 缩放：`Ctrl` + 滚轮改 `ui.scale`，使用 CSS `zoom`（不是 `transform: scale`，避免栅格化发糊）；位置用 `translate3d` 单独平移；

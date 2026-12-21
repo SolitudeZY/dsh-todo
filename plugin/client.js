@@ -14,7 +14,7 @@
  */
 
 window.__ModuleLoader__.load({
-  id: 'dsh-todo',
+  id: '@solitude_zy/dsh-todo',
   factory(require) {
     /* 只从宿主的模块表取 React，避免第二份 React。 */
     const React = require('react')

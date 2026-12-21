@@ -9,8 +9,9 @@
 把重要的事，放在看得见的地方。
 
 [![DSH](https://img.shields.io/badge/DSH-0.3.0--rc.4-4d6bfe)](#快速开始)
+[![npm](https://img.shields.io/badge/npm-%40solitude__zy%2Fdsh--todo-cb3837?logo=npm)](https://www.npmjs.com/package/@solitude_zy/dsh-todo)
 [![CI](https://github.com/SolitudeZY/dsh-todo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SolitudeZY/dsh-todo/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.2.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.1-blue)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Runtime dependencies](https://img.shields.io/badge/runtime%20deps-0-2ea44f)](#设计取舍)
 
@@ -105,9 +106,19 @@
 
 ## 快速开始
 
-**前置要求**：可用的 DSH Desktop（已在 **DSH 0.3.0-rc.4 · Windows 11** 实测）。插件本身没有 npm 依赖、无需构建；克隆下来即可安装。
+**前置要求**：可用的 DSH Desktop（已在 **DSH 0.3.0-rc.4 · Windows 11** 实测；`engines.dsh: >=0.3.0-rc.4 <0.4.0`）。插件本身没有 npm 依赖、无需构建。
 
-### 方式一：在 DSH 插件页安装（推荐）
+### 方式一：从 npm 安装（推荐）
+
+在 DSH 左侧 **插件 → 添加插件** 中输入 `@solitude_zy/dsh-todo`，或使用 CLI：
+
+```sh
+dsh plugin --profile desktop add @solitude_zy/dsh-todo
+```
+
+> npm 上的 `dsh-todo` 包名已被其他作者占用，所以本项目发布为作用域包 **`@solitude_zy/dsh-todo`**。刚发布的版本可能受 pnpm 24 小时发布等待期影响；要立刻安装请写明确版本号，例如 `@solitude_zy/dsh-todo@0.2.1`。
+
+### 方式二：从源码安装
 
 ```sh
 git clone https://github.com/SolitudeZY/dsh-todo.git
@@ -115,20 +126,17 @@ git clone https://github.com/SolitudeZY/dsh-todo.git
 
 1. 打开 DSH 左侧的 **插件** 页 → 右上角 **添加插件**；
 2. 填入克隆目录下 **`plugin` 文件夹的绝对路径**，例如 `E:\tools\dsh-todo\plugin`；
-3. 确认安装 → 启用 `dsh-todo` → 打开任意会话即可看到浮窗。
+3. 确认安装 → 启用 `@solitude_zy/dsh-todo` → 打开任意会话即可看到浮窗。
 
-> 首次安装如果没看到浮窗，重新打开 DSH 窗口（或刷新 web profile 页面）即可；之后随 DSH 启动自动加载。
-
-### 方式二：使用 DSH CLI
+或使用 DSH CLI（`desktop` 可按实际 profile 换成 `web`）：
 
 ```sh
-git clone https://github.com/SolitudeZY/dsh-todo.git
-
-# 把 <repo> 换成本地克隆目录；desktop 可按实际 profile 换成 web
 dsh plugin --profile desktop add "file:<repo>/dsh-todo/plugin"
 ```
 
-装好后在 **插件** 页确认 `dsh-todo` 已启用。卸载时在插件页移除 `dsh-todo` 即可；数据目录不会被自动删除。
+> 首次安装如果没看到浮窗，重新打开 DSH 窗口（或刷新 web profile 页面）即可；之后随 DSH 启动自动加载。
+
+装好后在 **插件** 页确认 `@solitude_zy/dsh-todo` 已启用。卸载时在插件页移除它即可；数据目录不会被自动删除。
 
 ### 从源码运行测试
 

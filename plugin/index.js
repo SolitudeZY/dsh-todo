@@ -16,7 +16,7 @@ import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
 
-export const name = 'dsh-todo'
+export const name = '@solitude_zy/dsh-todo'
 export const inject = ['tools']
 
 /** 服务端路由段（不含页面挂载前缀）。页面侧自己拼前缀。 */
