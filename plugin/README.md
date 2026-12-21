@@ -10,6 +10,7 @@
 - **浮窗**：拖标题栏移动，拖右下角改宽高，`Ctrl` + 滚轮缩放 0.8–1.6 倍，可锁定、可收起成药丸；状态持久化。
 - **任务流**：新建、完成并填写完成结果、行内双击改名、改象限、拖动排序、设置截止时间、归档 / 恢复、二次确认删除。
 - **会话关联**：AI 写入时自动记录当前会话；也可悬停条目点 🔗 手动绑定。头部实时显示「正在跑 / 跑完未确认」的主会话。
+- **新会话自动建待办**：新建主会话时自动在浮窗里建一条 `新会话 · 待补充任务` 并关联该会话（恢复 / 子代理 / 旁路 / fork 不建）；同时向会话注入 system prompt，提示 Agent 开工前先把这条待办改成真实任务标题，完成后标记完成并写结果。
 - **AI 工具**：`todo` 工具支持 `add`（一次 1–20 条）/ `list` / `update` / `remove`。
 - **本地优先**：`~/.dsh/plugins/dsh-todo/` 下两个 JSON 文件；原子写、串行队列、`.bak` 备份、坏文件恢复。
 - **轻量**：无额外进程、无第三方运行时依赖、无构建链、无网络请求。
@@ -54,7 +55,9 @@ dsh plugin --profile desktop add "file:<repo>/dsh-todo/plugin"
 | `update` | 修改一条 | `id`, `patch{ title?, importance?, urgency?, due?, done?, note? }` |
 | `remove` | 删除一条 | `id` |
 
-`importance` / `urgency` 取 `high` / `low`，默认 `high` / `low`。返回 `summary`、`open` 与精简的 `items[]`。
+`importance` / `urgency` 取 `high` / `low`，默认 `high` / `low`。返回 `summary`、`open` 与精简的 `items[]`；`list` 里本会话的条目会带「（本会话）」标记。
+
+**自动待办与提示词注入**：新会话（`agent/created` 且 `source === 'startup'`，且不是子代理 / 旁路 / fork）会自动生成一条关联该会话的占位待办。宿主同时注册 system prompt 段 `dsh-todo:first-step-todo`，告诉模型开工前先用 `update` 把这条待办改成真正的任务标题（没有就先用 `add` 建一条），完成时 `done: true` 并在 `note` 里写完成结果。
 
 > `todo` 是**跨会话的长期待办**，与 DSH 内置的会话计划清单 `todo_write` 是两套数据，互不覆盖。
 

@@ -10,7 +10,7 @@
 
 [![DSH](https://img.shields.io/badge/DSH-0.3.0--rc.4-4d6bfe)](#快速开始)
 [![CI](https://github.com/SolitudeZY/dsh-todo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/SolitudeZY/dsh-todo/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.1.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.0-blue)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Runtime dependencies](https://img.shields.io/badge/runtime%20deps-0-2ea44f)](#设计取舍)
 
@@ -77,7 +77,9 @@
 
 - 头部实时显示 **`N 件 · M 正在跑`**，下方列出「正在跑」与「跑完未确认」的**主会话**标题（最多 4 条，`+N 个会话` 可展开）；
 - 数据来自 DSH 自己的 `useSessionStatus` / `useSessions`，不轮询、不额外请求；
-- 在 AI 对话里创建或修改待办时，会自动记下**当前会话**；也可以悬停条目点左侧 🔗，在卡片内的选择器里手动绑定一个主会话；
+- **新会话自动建待办**：新建主会话时（`agent/created` 且 `source === 'startup'`，跳过恢复、子代理、fork）自动在浮窗里建一条 `新会话 · 待补充任务` 并关联该会话；
+- **提示词引导**：向主会话注入一段 system prompt，让模型开工前先把这条待办改成真实任务标题（没有就先用 `todo add` 建一条），完成时标记 `done` 并写 `note`；
+- 在 AI 对话里创建或修改待办时，会自动记下**当前会话**；也可以悬停条目点左侧 🔗，在卡片内的选择器里手动绑定一个主会话；`todo list` 会把本会话的条目标成「（本会话）」；
 - 点会话标签会先预载会话，再切换过去，不闪「新会话」空壳。
 
 ## 让 AI 帮你记待办
@@ -96,6 +98,7 @@
 | `remove` | 删除一条待办 | `id` |
 
 - `importance` / `urgency` 取 `high` / `low`，默认分别为 `high` / `low`（即 Q2 重要不紧急）；
+- 宿主会为新会话注册 system prompt 段（`dsh-todo:first-step-todo`，order 520）：模型开工前先 `update` 本会话的待办标题，做完标 `done` 并写完成结果；存量会话或没有待办时让它先 `add` 一条；子代理/旁路会话不注入；
 - 结果返回 `summary`、当前未完成数 `open`，以及精简后的 `items[]`（`id` / `title` / `level` / `due` / `done`），方便继续改；
 - 单次 `list` 最多返回 30 条，避免把整份清单灌进上下文；
 - 写操作成功后，浮窗通过接口响应直接更新，不需要再次拉取。

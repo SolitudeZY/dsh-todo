@@ -706,3 +706,29 @@ ctx.inject(['webServer'], (webCtx) => {
 - `retain` 失败（会话已删）时照旧尝试直接切换，失败静默。
 
 用 `todoJump` 这个自有 source 标签而不是 `mainView`，避免影响别处基于 `retainedBy.mainView` 的判断。
+
+### 13.19 第十五轮：新会话自动建待办 + 提示词引导
+
+**需求**：用户新开会话时自动建一条 TODO；同时注入提示，让 Agent 开工前先维护 TODO，不用用户手动关联。
+
+**实现（宿主为主）**：
+
+| 项 | 做法 |
+|---|---|
+| 何时建 | 监听 `agent/created`；只认 `payload.source === 'startup'` 的新建主会话。`session.header.origin` 非空（subagent / side / rewind）跳过、`header.isSeeded`（fork）跳过、`resume` 跳过 |
+| 建什么 | `TodoStore.ensureSessionTodo(sessionId, '新会话 · 待补充任务')`：source=`auto`，importance=high / urgency=low，sessionId 即当前会话；同 sessionId 已有条目（含归档/已完成）就不再建 |
+| 落盘 | 监听器同步返回，写盘交给串行队列；失败只记日志，不影响会话创建 |
+| 引导 | 注册 system prompt 段 `dsh-todo:first-step-todo`，order 520（PLAN_POLICY 500 之后），`interpolate: false`，文本按会话动态生成 |
+| 引导内容 | 有本会话的待办 → 给出 id 与当前标题，要求开工前 `update` 成真实任务标题（并可按需设 importance/urgency/due）；没有 → 要求先 `add` 一条（工具自动关联会话）；完成时 `done: true` + `note` 写完成结果；一个会话只维护这一条，不要逐条建计划步骤 |
+| 作用范围 | 子代理 / 旁路会话不注入；没有会话上下文（只组注册表）时返回空串 |
+| 工具 | `todo list` 给本会话的条目加「（本会话）」标记，方便模型在清单里认出来 |
+| 客户端 | 会话列表条目数变多时 `refresh(false)` 一次，新自动待办尽快出现在浮窗 |
+
+**边界**：
+
+- 只要新建了主会话就立刻建占位待办，哪怕用户还没发消息；被放弃的空白会话会留下「新会话 · 待补充任务」条目，可删除/归档（同一会话不会重复建）。
+- 插件启用前就存在的存量会话不会补建自动待办；这些会话的引导会退化成「先用 add 新建一条」。
+- `systemPrompt` 服务是可选的（同 `webServer`）；缺它时只自动建待办、不注入提示。
+- 数据模型：`source` 增加 `auto`；文件版本仍是 2（向后兼容，旧版本读到 `auto` 会当成非 `ai`，不影响展示）。
+
+**测试**（宿主 34 → 48）：监听已注册；新主会话自动建（占位标题 / sessionId / source=auto）；同会话幂等；resume / subagent / side / fork 不建；自动待办落盘；system prompt 段已注册且参数正确；有/无待办/子代理/无会话四种文本；`todo list` 的「（本会话）」标记只给本会话。

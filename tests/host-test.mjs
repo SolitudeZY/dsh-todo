@@ -10,8 +10,19 @@ process.env.DSH_HOME = home
 const plugin = await import('../plugin/index.js')
 
 let routeHandler = null
+const listeners = []
+const promptSections = new Map()
 const fakeCtx = {
   effects: [],
+  listeners,
+  promptSections,
+  on(event, listener) {
+    listeners.push({ event, listener })
+    return () => {
+      const index = listeners.findIndex((entry) => entry.listener === listener)
+      if (index >= 0) listeners.splice(index, 1)
+    }
+  },
   get(name) {
     if (name === 'webServer') {
       return {
@@ -20,6 +31,14 @@ const fakeCtx = {
           return () => {
             routeHandler = null
           }
+        },
+      }
+    }
+    if (name === 'systemPrompt') {
+      return {
+        section(definition) {
+          promptSections.set(definition.name, definition)
+          return () => promptSections.delete(definition.name)
         },
       }
     }
@@ -292,6 +311,7 @@ const coldBase = {
     if (name === 'logger') return { warn: () => {}, info: () => {} }
     return undefined
   },
+  on() { return () => {} },
   effect(fn) { return fn() },
   tools: { register(def) { coldRegistered.push(def) } },
 }
@@ -348,6 +368,98 @@ const legacyFile = JSON.parse(await readFile(join(legacyDir, 'todos.json'), 'utf
 check('迁移后的 order 已落盘且版本升到 2', legacyFile.items.find((item) => item.id === 't-a-2').order === 2 && legacyFile.version === 2)
 process.env.DSH_HOME = previousHome
 await rm(legacyHome, { recursive: true, force: true })
+
+// 16. 新会话自动建待办 + system prompt 引导
+const createdListeners = listeners.filter((entry) => entry.event === 'agent/created')
+check('注册了 agent/created 监听', createdListeners.length === 1)
+
+function sessionOf(id, header = {}) {
+  return {
+    id,
+    header: { isSeeded: false, ...header },
+    seq: 0,
+  }
+}
+function emitCreated(session, source = 'startup') {
+  for (const { listener } of createdListeners) listener({ agent: { session }, source })
+}
+async function waitForItem(sessionId, present = true, timeoutMs = 1500) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const snapshot = await call('GET', '/dsh-todo/state')
+    const has = snapshot.json.items.some((item) => item.sessionId === sessionId)
+    if (has === present) return snapshot.json
+    await new Promise((resolve) => setTimeout(resolve, 25))
+  }
+  return (await call('GET', '/dsh-todo/state')).json
+}
+
+// 16.1 全新主会话（source=startup）→ 自动一条，占位标题、auto 来源、已关联
+emitCreated(sessionOf('session-auto-1'), 'startup')
+let autoState = await waitForItem('session-auto-1')
+const autoItem = autoState.items.find((item) => item.sessionId === 'session-auto-1')
+check(
+  '新主会话自动建待办（占位标题 + 关联本会话 + source=auto）',
+  autoItem !== undefined && autoItem.title === '新会话 · 待补充任务' && autoItem.done === false && autoItem.source === 'auto' && autoItem.archived !== true,
+  autoItem ? `${autoItem.id} ${autoItem.title}` : 'missing',
+)
+
+// 16.2 同一会话再次通知不会重复建
+emitCreated(sessionOf('session-auto-1'), 'startup')
+await new Promise((resolve) => setTimeout(resolve, 150))
+autoState = (await call('GET', '/dsh-todo/state')).json
+check('同一会话只建一条自动待办', autoState.items.filter((item) => item.sessionId === 'session-auto-1').length === 1)
+
+// 16.3 恢复的会话（source=resume）不建
+emitCreated(sessionOf('session-auto-2'), 'resume')
+await new Promise((resolve) => setTimeout(resolve, 150))
+autoState = (await call('GET', '/dsh-todo/state')).json
+check('恢复的会话不会自动建待办（source=resume）', autoState.items.every((item) => item.sessionId !== 'session-auto-2'))
+
+// 16.4 子代理 / 旁路会话不建
+emitCreated(sessionOf('session-auto-3', { origin: 'subagent' }), 'startup')
+emitCreated(sessionOf('session-auto-4', { origin: 'side' }), 'startup')
+await new Promise((resolve) => setTimeout(resolve, 150))
+autoState = (await call('GET', '/dsh-todo/state')).json
+check(
+  '子代理 / 旁路会话不会自动建待办',
+  autoState.items.every((item) => item.sessionId !== 'session-auto-3' && item.sessionId !== 'session-auto-4'),
+)
+
+// 16.5 fork（isSeeded）不建
+emitCreated(sessionOf('session-auto-5', { isSeeded: true }), 'startup')
+await new Promise((resolve) => setTimeout(resolve, 150))
+autoState = (await call('GET', '/dsh-todo/state')).json
+check('fork 出来的会话不会自动建待办（isSeeded）', autoState.items.every((item) => item.sessionId !== 'session-auto-5'))
+
+// 16.6 自动待办落盘且 source=auto
+const autoFile = JSON.parse(await readFile(todoFile, 'utf8'))
+const autoFileItem = autoFile.items.find((item) => item.sessionId === 'session-auto-1')
+check('自动待办已落盘且格式正确', autoFileItem !== undefined && autoFileItem.source === 'auto' && autoFileItem.sessionId === 'session-auto-1')
+
+// 16.7 system prompt 段落已注册，文本按会话动态生成
+const promptSection = promptSections.get('dsh-todo:first-step-todo')
+check(
+  '注册了 system prompt 待办引导段',
+  promptSection !== undefined && promptSection.order === 520 && promptSection.interpolate === false && typeof promptSection.text === 'function',
+)
+const promptWithTodo = promptSection.text({ session: sessionOf('session-auto-1') })
+check(
+  '引导指向本会话的自动待办并从开工前写起',
+  promptWithTodo.includes(`id=${autoItem.id}`) && promptWithTodo.includes('开始动手之前') && promptWithTodo.includes('done: true') && promptWithTodo.includes('完成结果'),
+  promptWithTodo.slice(0, 80),
+)
+const promptWithoutTodo = promptSection.text({ session: sessionOf('session-auto-9') })
+check('没有自动待办的会话，引导让模型先用 add 新建', promptWithoutTodo.includes('action: "add"'))
+const promptForSubagent = promptSection.text({ session: sessionOf('session-auto-3', { origin: 'subagent' }) })
+check('子代理会话不注入待办引导', promptForSubagent === '')
+check('没有会话时 guidance 为空', promptSection.text({}) === '')
+
+// 16.8 工具 list 标出本会话的待办
+const autoList = await tool.execute({ action: 'list' }, { agent: { session: { id: 'session-auto-1' } } })
+check('工具 list 标出本会话的待办', autoList.summary.includes('id=' + autoItem.id + '（本会话）'), autoList.summary.split('\n').find((line) => line.includes(autoItem.id)) ?? '')
+const autoListOther = await tool.execute({ action: 'list' }, { agent: { session: { id: 'session-other' } } })
+check('别的会话看同一条不会标成本会话', !autoListOther.summary.includes('id=' + autoItem.id + '（本会话）'))
 
 const failed = results.filter((entry) => !entry.ok)
 console.log(`\n${results.length - failed.length}/${results.length} passed`)

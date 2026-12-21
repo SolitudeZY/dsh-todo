@@ -1123,6 +1123,14 @@ window.__ModuleLoader__.load({
         previousRunning.current = runningCount
       }, [runningCount, refresh])
 
+      // 新会话出现（宿主会在新会话时自动建一条待办）→ 对一次账，让新待办尽快出现。
+      const sessionCount = sessionById === null ? 0 : Object.keys(sessionById).length
+      const previousSessionCount = useRef(0)
+      useEffect(() => {
+        if (sessionCount > previousSessionCount.current) refresh(false)
+        previousSessionCount.current = sessionCount
+      }, [sessionCount, refresh])
+
       // 展开状态下每分钟走一格，保证"已逾期"不会一直是旧结论。
       useEffect(() => {
         if (mode !== 'card') return undefined

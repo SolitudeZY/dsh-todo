@@ -1,6 +1,6 @@
 # dsh-todo 架构说明
 
-> 对应版本：v0.1.0。面向想读源码、排障或参与贡献的开发者；安装与使用请看[根目录 README](../README.md)。
+> 对应版本：v0.2.0。面向想读源码、排障或参与贡献的开发者；安装与使用请看[根目录 README](../README.md)。
 
 ## 概览
 
@@ -36,6 +36,16 @@ dsh-todo 是一个标准的 DSH bundle：一个 Host 插件（Node）加一个 C
 - **写**：先乐观更新界面 → `POST /dsh-todo/todo` → 成功用响应里的最新清单替换；失败回滚并提示，输入草稿保留；
 - **不做轮询**：不设 `setInterval` 轮询服务；展开态有一个 60 秒的本地计时器，仅用于刷新「已逾期」的显示，收起时清除；
 - **会话状态**：`useSessionStatus` / `useSessions` 是 DSH 给每个 slot 的标准 props，只筛选主会话（`origin !== 'subagent'`）。
+
+## 新会话自动待办与提示词引导
+
+Host 在 `apply(ctx)` 里：
+
+1. `ctx.on('agent/created', ...)`：只处理 `payload.source === 'startup'` 的新建主会话；`session.header.origin !== undefined`（subagent / side / rewind）或 `header.isSeeded === true`（fork）跳过。命中时调用 `store.ensureSessionTodo(sessionId, '新会话 · 待补充任务')`（fire-and-forget，失败只记日志）：同一个 `sessionId` 只会有一条自动待办（含归档/已完成也算已有），`source` 为 `auto`。
+2. `ctx.get('systemPrompt')?.section({ name: 'dsh-todo:first-step-todo', order: 520, interpolate: false, text })`：`text` 按 `AssembleContext.session` 动态生成。主会话有本会话的未归档待办 → 给出 id，要求开工前 `todo update` 成真实任务标题；没有 → 要求先 `todo add` 一条；完成后 `done: true` + `note`。子代理 / 旁路 / 无会话上下文返回空串。`systemPrompt` 是可选服务，缺失时只建待办不注入。
+3. 客户端：会话列表条目数增加时 `refresh(false)` 一次，让新自动待办尽快出现在浮窗里。
+
+开关：没有单独开关；卸载插件时 `ctx.on` 监听与 `ctx.effect` 里的 section 都会随插件生命周期撤销。
 
 ## Host HTTP API
 
@@ -79,6 +89,8 @@ Host 在 `apply(ctx)` 里调用 `ctx.tools.register(createTool(store))`。工具
 返回值：`{ action, ok, summary, open, items }`。`items[]` 只包含 `id`、`title`、`level`（`q1`…`q4`）、`due`、`done`；`summary` 是给模型看的紧凑文本，`open` 是当前未完成数。
 
 - 模型发起的 `add` / `update` 会由 `exec.agent.session.id` 自动写入 `sessionId`；后写覆盖前一次；
+- `list` 的摘要会给本会话的条目加「（本会话）」后缀；
+- 新会话自动生成的占位待办（`source: auto`）由模型在开工前 `update` 成真实任务；
 - `due` 接受 `YYYY-MM-DD` 或 `YYYY-MM-DD HH:mm`（按本地时区解释）；空字符串清除截止时间；
 - 最长标题 120 字、完成结果 300 字；清单条数上限 800（防御性封顶）；
 - 工具直接调用 `TodoStore` 的方法，和页面 HTTP 路由共用同一份内存副本与队列。
@@ -107,7 +119,7 @@ Host 在 `apply(ctx)` 里调用 `ctx.tools.register(createTool(store))`。工具
     "createdAt": 1797584248627,
     "updatedAt": 1797584748627,
     "completedAt": null,
-    "source": "ai"                  // ai | user
+    "source": "ai"                  // ai | user | auto
   }]
 }
 ```
@@ -150,7 +162,7 @@ Host 在 `apply(ctx)` 里调用 `ctx.tools.register(createTool(store))`。工具
 不需要 `npm install`，Node.js 22+ 即可运行：
 
 ```sh
-node tests/host-test.mjs           # 34 项：存储、队列、排序、路由、工具、迁移、恢复、围栏
+node tests/host-test.mjs           # 48 项：存储、队列、排序、路由、工具、迁移、恢复、围栏、新会话自动待办与提示词段
 node tests/client-render-test.mjs  # 27 项：React 替身环境中的渲染路径与交互状态
 ```
 

@@ -36,6 +36,11 @@ const BACKUP_INTERVAL_MS = 60_000
 /** 四象限展示顺序。 */
 const LEVEL_ORDER = { q1: 0, q2: 1, q3: 2, q4: 3 }
 const LEVEL_LABEL = { q1: '紧急且重要', q2: '重要不紧急', q3: '紧急不重要', q4: '都不' }
+/** 新会话自动建待办时的占位标题：模型接手后会用 update 改成真正的任务标题。 */
+const AUTO_TODO_TITLE = '新会话 · 待补充任务'
+/** 模型引导段在 system prompt 里的名字与排序（挨着 PLAN_POLICY=500）。 */
+const PROMPT_SECTION_NAME = 'dsh-todo:first-step-todo'
+const PROMPT_SECTION_ORDER = 520
 
 /** 界面偏好默认值。 */
 const UI_DEFAULT = Object.freeze({
@@ -177,7 +182,7 @@ function normalizeItem(raw, now, source) {
     createdAt: isTime(raw.createdAt) ? raw.createdAt : now,
     updatedAt: isTime(raw.updatedAt) ? raw.updatedAt : now,
     completedAt: isTime(raw.completedAt) ? raw.completedAt : null,
-    source: raw.source === 'ai' || source === 'ai' ? 'ai' : 'user',
+    source: raw.source === 'ai' || raw.source === 'auto' ? raw.source : source === 'ai' || source === 'auto' ? source : 'user',
   }
 }
 
@@ -459,6 +464,40 @@ class TodoStore {
   }
 
   /**
+   * 追加条目并落盘（调用方必须已在串行队列内且已 ready()）。
+   * @param inputs - 待新建的输入。
+   * @param source - 'user' | 'ai' | 'auto'。
+   * @returns `{ created, items, ui, warning }`。
+   */
+  async appendItems(inputs, source) {
+    const now = Date.now()
+    const created = []
+    const next = [...this.items]
+    for (const input of inputs) {
+      this.seq += 1
+      const item = normalizeItem({ ...input, done: false, source }, now, source)
+      item.id = `t-${now.toString(36)}-${this.seq.toString(36)}`
+      item.createdAt = now
+      item.updatedAt = now
+      item.completedAt = null
+      item.source = source === 'ai' || source === 'auto' ? source : 'user'
+      /* 排在整张列表末尾：新加的待办不该插队到用户手动拖过的顺序里。 */
+      let tail = -1
+      for (const existing of next) {
+        const order = typeof existing.order === 'number' ? existing.order : -1
+        if (order > tail) tail = order
+      }
+      item.order = tail + 1
+      next.push(item)
+      created.push({ ...item })
+    }
+    if (next.length > ITEMS_MAX) throw new Error(`待办条数已到上限 ${ITEMS_MAX}`)
+    next.sort(compareItems)
+    await this.persistItems(next)
+    return { created, items: this.items.map((item) => ({ ...item })), ui: { ...this.ui }, warning: this.warning }
+  }
+
+  /**
    * 新建若干条。
    * @param inputs - 待新建的输入。
    * @param source - 'user' | 'ai'。
@@ -467,32 +506,41 @@ class TodoStore {
   add(inputs, source) {
     return this.run(async () => {
       await this.ready()
-      const now = Date.now()
-      const created = []
-      const next = [...this.items]
-      for (const input of inputs) {
-        this.seq += 1
-        const item = normalizeItem({ ...input, done: false, source }, now, source)
-        item.id = `t-${now.toString(36)}-${this.seq.toString(36)}`
-        item.createdAt = now
-        item.updatedAt = now
-        item.completedAt = null
-        item.source = source === 'ai' ? 'ai' : 'user'
-        /* 排在整张列表末尾：新加的待办不该插队到用户手动拖过的顺序里。 */
-        let tail = -1
-        for (const existing of next) {
-          const order = typeof existing.order === 'number' ? existing.order : -1
-          if (order > tail) tail = order
-        }
-        item.order = tail + 1
-        next.push(item)
-        created.push({ ...item })
-      }
-      if (next.length > ITEMS_MAX) throw new Error(`待办条数已到上限 ${ITEMS_MAX}`)
-      next.sort(compareItems)
-      await this.persistItems(next)
-      return { created, items: this.items.map((item) => ({ ...item })), ui: { ...this.ui }, warning: this.warning }
+      return this.appendItems(inputs, source)
     })
+  }
+
+  /**
+   * 新会话的自动待办：同一个会话只会有一条（按 sessionId 去重，已归档/已完成的也算）。
+   * 已存在时什么都不做。
+   * @param sessionId - 会话 id。
+   * @param title - 占位标题。
+   * @returns `{ created, items, ui, warning }`；created 为 null 表示本来就有。
+   */
+  ensureSessionTodo(sessionId, title) {
+    return this.run(async () => {
+      await this.ready()
+      const sid = normalizeSessionId(sessionId)
+      if (sid !== null && this.items.some((item) => item.sessionId === sid)) {
+        return { created: null, items: this.items.map((item) => ({ ...item })), ui: { ...this.ui }, warning: this.warning }
+      }
+      if (sid === null) {
+        return { created: null, items: this.items.map((item) => ({ ...item })), ui: { ...this.ui }, warning: this.warning }
+      }
+      return this.appendItems([{ title, importance: 'high', urgency: 'low', sessionId: sid }], 'auto')
+    })
+  }
+
+  /**
+   * 同步查某会话当前关联的未归档待办（供 system prompt 组装时快速取 id）。
+   * 清单还没载入时返回 null。
+   * @param sessionId - 会话 id。
+   * @returns 条目或 null。
+   */
+  peekSessionTodo(sessionId) {
+    const sid = normalizeSessionId(sessionId)
+    if (sid === null) return null
+    return this.items.find((item) => item.sessionId === sid && item.archived !== true) ?? null
   }
 
   /**
@@ -848,6 +896,33 @@ function summarize(lines, items) {
 }
 
 /**
+ * 给模型的待办引导（system prompt 里的动态段落）。
+ * 每次组装按当前会话生成：指向该会话的自动待办；没有的话让模型先建一条。
+ * 子代理 / 旁路会话不参与：它们的活由父会话代表。
+ * @param store - 待办存储。
+ * @param context - 提示词组装上下文（`AssembleContext`，带 session）。
+ * @returns 文本；没有主会话时为空串。
+ */
+function todoGuidance(store, context) {
+  const session = context !== null && typeof context === 'object' ? context.session : null
+  if (session === null || session === undefined) return ''
+  const header = session.header ?? {}
+  if (header.origin === 'subagent' || header.origin === 'side') return ''
+  const sessionId = String(session.id ?? '')
+  const todo = sessionId === '' ? null : store.peekSessionTodo(sessionId)
+  const lines = ['【待办浮窗 dsh-todo · 开工前先写待办】']
+  if (todo !== null) {
+    lines.push(`本会话已自动建好一条待办（id=${todo.id}，当前标题「${todo.title}」）。`)
+    lines.push('在开始动手之前，先用 `todo` 工具（action: "update"）把这条待办的 title 改成这次任务本身的一句话标题（祈使句、≤120 字）；按需设置 importance / urgency / due。')
+  } else {
+    lines.push('在开始动手之前，先用 `todo` 工具（action: "add"）新建一条待办（标题是这次任务本身的一句话，祈使句、≤120 字）；工具会自动把待办关联到本会话。')
+  }
+  lines.push('任务完成时，用 action: "update" 把这条待办标记 done: true，并在 note 里写一句完成结果。')
+  lines.push('除非用户要求拆分，一个会话只维护这一条待办；不要把会话内的计划步骤逐条建进浮窗，也不要重复新建。')
+  return lines.join('\n')
+}
+
+/**
  * 构造 `todo` 工具定义（原始 JSON Schema；本包不依赖 @deepseek-ai/dsh-tools）。
  * @param store - 待办存储。
  * @returns 可注册的工具定义。
@@ -857,6 +932,7 @@ function createTool(store) {
     name: 'todo',
     description:
       '管理用户的待办浮窗清单：跨会话长期保留，和会话内的计划清单是两回事。'
+      + '新会话会自动在浮窗里建一条关联本会话的待办；开工前用 update 把它的 title 改成这次要做的事，做完标记 done 并在 note 写结果。'
       + 'add 一次可提交 1~20 条；list 只读；update / remove 用返回的 id。'
       + '列表顺序由用户在浮窗里拖动决定（新加的排在末尾）；重要性 / 紧急度只是颜色标签，不改变位置。',
     parameters: {
@@ -973,7 +1049,11 @@ function createTool(store) {
         const scope = args?.scope === 'done' || args?.scope === 'all' ? args.scope : 'open'
         const filtered = active.filter((item) => (scope === 'all' ? true : scope === 'done' ? item.done : !item.done))
         const shown = filtered.slice(0, 30)
-        const lines = shown.map((item) => `- [${levelOf(item)}] ${item.title}${item.dueAt ? `（${formatDue(item.dueAt)}）` : ''}${item.done ? ' [已完成]' : ''}  id=${item.id}`)
+        const lines = shown.map(
+          (item) =>
+            `- [${levelOf(item)}] ${item.title}${item.dueAt ? `（${formatDue(item.dueAt)}）` : ''}${item.done ? ' [已完成]' : ''}  id=${item.id}`
+            + (sessionId !== null && item.sessionId === sessionId ? '（本会话）' : ''),
+        )
         const more = filtered.length > shown.length ? [`……还有 ${filtered.length - shown.length} 条未列出`] : []
         return {
           action,
@@ -1057,5 +1137,52 @@ export function apply(ctx) {
   }
 
   ctx.tools.register(createTool(store))
+
+  /* 新会话 → 自动建一条关联本会话的待办（占位标题），模型接手后再改成真实任务标题。
+     只认「新建的主会话」：恢复（source=resume）、子代理/旁路/回溯（header.origin）、fork（isSeeded）都不建。
+     监听器同步返回，落盘交给串行队列；失败只记日志，不能影响会话创建。 */
+  if (typeof ctx.on === 'function') {
+    ctx.on('agent/created', (payload) => {
+      try {
+        if (!payload || payload.source !== 'startup') return
+        const agent = payload.agent
+        const session = agent ? agent.session : null
+        if (!session) return
+        const header = session.header ?? {}
+        if (header.origin !== undefined || header.isSeeded === true) return
+        const sessionId = session.id === undefined || session.id === null ? '' : String(session.id)
+        if (sessionId === '') return
+        store.ensureSessionTodo(sessionId, AUTO_TODO_TITLE).then(
+          (result) => {
+            if (result.created && result.created.length > 0) {
+              log?.info?.(`[dsh-todo] 新会话 ${sessionId} 自动建待办 ${result.created[0].id}`)
+            }
+          },
+          (error) => log?.warn?.(`[dsh-todo] 新会话自动建待办失败：${messageOf(error)}`),
+        )
+      } catch (error) {
+        log?.warn?.(`[dsh-todo] 新会话自动建待办失败：${messageOf(error)}`)
+      }
+    })
+  }
+
+  /* 提示 Agent：开工前先有本会话的待办，做完标记完成。systemPrompt 是可选服务（同 webServer）。 */
+  const systemPrompt = typeof ctx.get === 'function' ? ctx.get('systemPrompt') : undefined
+  if (systemPrompt !== undefined && systemPrompt !== null && typeof systemPrompt.section === 'function') {
+    ctx.effect(
+      () => systemPrompt.section({
+        name: PROMPT_SECTION_NAME,
+        order: PROMPT_SECTION_ORDER,
+        interpolate: false,
+        text: (context) => todoGuidance(store, context),
+        retirement: '待办浮窗（dsh-todo）已卸载：本会话不再需要维护它的待办。',
+      }),
+      'dsh-todo: system prompt',
+    )
+  }
+
+  /* 预热存储：system prompt 组装时用 peekSessionTodo 同步取"本会话的待办"，尽早加载好。 */
+  void store.ready().catch(() => {})
+
   log?.info?.(`[dsh-todo] 已就绪，数据目录 ${store.dir}`)
 }

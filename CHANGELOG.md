@@ -2,6 +2,19 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.2.0] — 2026-12-21
+
+### 新增
+
+- **新会话自动建待办**：宿主监听 `agent/created`，对新建的主会话（`source === 'startup'`，跳过恢复 / 子代理 / 旁路 / fork）自动建一条关联该会话的占位待办 `新会话 · 待补充任务`（`source: auto`）；同一会话只建一条。
+- **Agent 引导注入**：注册 system prompt 段 `dsh-todo:first-step-todo`（order 520），按会话动态生成：有自动待办时让模型开工前用 `todo update` 改成真实任务标题，没有时先 `todo add` 一条；完成时标记 `done` 并写 `note`；子代理 / 旁路会话不注入。
+- **工具信号**：`todo list` 给本会话的条目标记「（本会话）」。
+- 客户端在出现新会话时顺手刷新一次，自动待办尽快出现在浮窗里。
+
+### 测试
+
+- Host 离线测试 34 → 48 项；Client 渲染路径测试 27 项。
+
 ## [0.1.0] — 2026-12-21
 
 首个公开版本。
@@ -23,4 +36,5 @@
 - 在 DSH `0.3.0-rc.4`、Windows 11 上完成实际运行验证。
 - 非官方社区插件，与 DeepSeek 官方无关。
 
+[0.2.0]: https://github.com/SolitudeZY/dsh-todo/releases/tag/v0.2.0
 [0.1.0]: https://github.com/SolitudeZY/dsh-todo/releases/tag/v0.1.0
