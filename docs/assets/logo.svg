@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="title desc">
+  <title id="title">dsh-todo logo</title>
+  <desc id="desc">A floating four-quadrant todo card on a dark rounded square.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#1d2a44"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.16" r="0.7">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#020617" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="128" fill="url(#bg)"/>
+  <circle cx="435" cy="88" r="250" fill="url(#glow)"/>
+  <g transform="rotate(-4 256 256)" filter="url(#shadow)">
+    <rect x="92" y="96" width="328" height="330" rx="34" fill="#ffffff"/>
+    <g fill="#0f172a" opacity="0.16">
+      <circle cx="128" cy="130" r="3.2"/>
+      <circle cx="140" cy="130" r="3.2"/>
+      <circle cx="152" cy="130" r="3.2"/>
+      <circle cx="128" cy="140" r="3.2"/>
+      <circle cx="140" cy="140" r="3.2"/>
+      <circle cx="152" cy="140" r="3.2"/>
+    </g>
+    <rect x="174" y="126" width="84" height="15" rx="7.5" fill="#0f172a" opacity="0.86"/>
+    <rect x="333" y="127" width="53" height="13" rx="6.5" fill="#0f172a" opacity="0.2"/>
+    <g>
+      <rect x="92" y="166" width="82" height="6" rx="3" fill="#d1453b"/>
+      <rect x="178" y="166" width="42" height="6" rx="3" fill="#2f9e63"/>
+      <rect x="224" y="166" width="26" height="6" rx="3" fill="#e0a400"/>
+      <rect x="254" y="166" width="14" height="6" rx="3" fill="#a6aeb8"/>
+    </g>
+    <g>
+      <rect x="92" y="188" width="4" height="48" rx="2" fill="#d1453b"/>
+      <circle cx="124" cy="212" r="9" fill="#d1453b"/>
+      <rect x="148" y="198" width="191" height="13" rx="6.5" fill="#0f172a" opacity="0.88"/>
+      <rect x="148" y="220" width="120" height="9" rx="4.5" fill="#0f172a" opacity="0.22"/>
+      <circle cx="384" cy="212" r="5.5" fill="#d1453b"/>
+    </g>
+    <g>
+      <rect x="97" y="248" width="4" height="42" rx="2" fill="#2f9e63"/>
+      <circle cx="129" cy="269" r="9" fill="#2f9e63"/>
+      <rect x="153" y="258" width="150" height="12" rx="6" fill="#0f172a" opacity="0.65"/>
+      <rect x="153" y="278" width="92" height="8" rx="4" fill="#0f172a" opacity="0.18"/>
+      <circle cx="384" cy="269" r="5.5" fill="#2f9e63"/>
+    </g>
+    <g>
+      <rect x="102" y="302" width="4" height="42" rx="2" fill="#e0a400"/>
+      <circle cx="134" cy="323" r="9" fill="#e0a400"/>
+      <rect x="158" y="312" width="173" height="12" rx="6" fill="#0f172a" opacity="0.58"/>
+      <rect x="158" y="332" width="104" height="8" rx="4" fill="#0f172a" opacity="0.18"/>
+      <circle cx="384" cy="323" r="5.5" fill="#e0a400"/>
+    </g>
+    <g opacity="0.74">
+      <rect x="106" y="356" width="4" height="42" rx="2" fill="#a6aeb8"/>
+      <circle cx="138" cy="377" r="9" fill="#a6aeb8"/>
+      <rect x="162" y="366" width="132" height="12" rx="6" fill="#0f172a" opacity="0.44"/>
+      <rect x="162" y="386" width="79" height="8" rx="4" fill="#0f172a" opacity="0.16"/>
+      <circle cx="384" cy="377" r="5.5" fill="#a6aeb8"/>
+    </g>
+  </g>
+</svg>

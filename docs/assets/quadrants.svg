@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 580" width="1200" height="580" role="img" aria-labelledby="quadTitle quadDesc">
+  <title id="quadTitle">dsh-todo 四象限</title>
+  <desc id="quadDesc">A two-by-two Eisenhower matrix. Q1 urgent and important is red, no indent, bold. Q2 important not urgent is green, 5px indent. Q3 urgent not important is amber, 10px indent. Q4 neither is grey, 14px indent and 72% opacity. Color, rail width, indentation and weight provide redundant encoding.</desc>
+  <defs>
+    <pattern id="qDots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.2" fill="#cbd5e1" opacity="0.45"/>
+    </pattern>
+    <style>
+      .q-sans { font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .q-mono { font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="580" fill="#f8fafc"/>
+  <rect width="1200" height="580" fill="url(#qDots)"/>
+
+  <g class="q-sans">
+    <text x="56" y="42" font-size="12" font-weight="700" letter-spacing="2.4" fill="#2563eb">QUADRANTS · 优先级</text>
+    <text x="56" y="80" font-size="29" font-weight="800" fill="#0f172a">颜色 × 缩进：一眼可见的优先级</text>
+    <text x="56" y="108" font-size="14" fill="#64748b">不靠单一颜色。色点、左侧色轨、缩进和字重一起表达「重要」与「紧急」，色弱或投影失真时也能读。</text>
+
+    <!-- column headers -->
+    <text x="406" y="145" text-anchor="middle" font-size="15" font-weight="700" fill="#334155">紧急</text>
+    <text x="906" y="145" text-anchor="middle" font-size="15" font-weight="700" fill="#64748b">不紧急</text>
+    <!-- row headers -->
+    <text x="133" y="241" text-anchor="middle" font-size="15" font-weight="700" fill="#334155">重要</text>
+    <text x="133" y="424" text-anchor="middle" font-size="15" font-weight="700" fill="#64748b">不重要</text>
+  </g>
+
+  <!-- Q1 -->
+  <rect x="188" y="156" width="436" height="166" rx="16" fill="#fff3f2" stroke="#f6b3ad" stroke-width="1.5"/>
+  <rect x="188" y="156" width="8" height="166" rx="4" fill="#d1453b"/>
+  <g class="q-sans">
+    <rect x="214" y="174" width="44" height="26" rx="8" fill="#d1453b"/>
+    <text x="236" y="193" text-anchor="middle" font-size="15" font-weight="800" fill="#ffffff">Q1</text>
+    <text x="270" y="194" font-size="20" font-weight="800" fill="#7f1d1d">紧急且重要</text>
+    <text x="600" y="193" text-anchor="end" font-size="11.5" fill="#b4534b">马上做</text>
+    <text x="214" y="222" font-size="12.5" fill="#9d3c35">红色 · 无缩进 · 字重 600 · 色轨 3 px</text>
+    <circle cx="218" cy="252" r="4.5" fill="#d1453b"/>
+    <text x="232" y="257" font-size="15.5" font-weight="700" fill="#3b1512">交付巡检报告</text>
+    <text x="600" y="256" text-anchor="end" font-size="11.5" fill="#b4534b">今天 18:00</text>
+    <line x1="214" y1="280" x2="600" y2="280" stroke="#f6c8c4"/>
+    <text x="214" y="302" font-size="11.5" fill="#b4534b">最急最重要的事，最靠左、最醒目。</text>
+  </g>
+
+  <!-- Q2 -->
+  <rect x="640" y="156" width="436" height="166" rx="16" fill="#f0faf4" stroke="#a7dbb7" stroke-width="1.5"/>
+  <g class="q-sans">
+    <rect x="666" y="174" width="44" height="26" rx="8" fill="#2f9e63"/>
+    <text x="688" y="193" text-anchor="middle" font-size="15" font-weight="800" fill="#ffffff">Q2</text>
+    <text x="722" y="194" font-size="20" font-weight="800" fill="#14532d">重要不紧急</text>
+    <text x="1052" y="193" text-anchor="end" font-size="11.5" fill="#4d8b66">安排做</text>
+    <text x="666" y="222" font-size="12.5" fill="#2c7750">绿色 · 缩进 5 px · 色轨 2 px</text>
+    <rect x="645" y="239" width="2.5" height="29" fill="#2f9e63"/>
+    <circle cx="675" cy="252" r="4.5" fill="#2f9e63"/>
+    <text x="689" y="257" font-size="15.5" fill="#102a1b">写周报</text>
+    <text x="1052" y="256" text-anchor="end" font-size="11.5" fill="#4d8b66">明天</text>
+    <line x1="660" y1="280" x2="1052" y2="280" stroke="#c3e7ce"/>
+    <text x="666" y="302" font-size="11.5" fill="#4d8b66">重要但不着急：主动安排，别等它变成 Q1。</text>
+  </g>
+
+  <!-- Q3 -->
+  <rect x="188" y="338" width="436" height="166" rx="16" fill="#fffaeb" stroke="#f0d58a" stroke-width="1.5"/>
+  <g class="q-sans">
+    <rect x="214" y="356" width="44" height="26" rx="8" fill="#e0a400"/>
+    <text x="236" y="375" text-anchor="middle" font-size="15" font-weight="800" fill="#ffffff">Q3</text>
+    <text x="270" y="376" font-size="20" font-weight="800" fill="#713f12">紧急不重要</text>
+    <text x="600" y="375" text-anchor="end" font-size="11.5" fill="#a16207">尽快处理</text>
+    <text x="214" y="404" font-size="12.5" fill="#8a5a06">琥珀色 · 缩进 10 px · 色轨 2 px</text>
+    <rect x="198" y="421" width="2.5" height="29" fill="#e0a400"/>
+    <circle cx="228" cy="434" r="4.5" fill="#e0a400"/>
+    <text x="242" y="439" font-size="15.5" fill="#422006">整理素材</text>
+    <text x="600" y="438" text-anchor="end" font-size="11.5" fill="#a16207">周五</text>
+    <line x1="214" y1="462" x2="600" y2="462" stroke="#f2ddab"/>
+    <text x="214" y="484" font-size="11.5" fill="#a16207">那些打扰：能委托就委托，别让它们占满一天。</text>
+  </g>
+
+  <!-- Q4 -->
+  <rect x="640" y="338" width="436" height="166" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <g class="q-sans" opacity="0.84">
+    <rect x="666" y="356" width="44" height="26" rx="8" fill="#a6aeb8"/>
+    <text x="688" y="375" text-anchor="middle" font-size="15" font-weight="800" fill="#ffffff">Q4</text>
+    <text x="722" y="376" font-size="20" font-weight="800" fill="#334155">都不</text>
+    <text x="1052" y="375" text-anchor="end" font-size="11.5" fill="#64748b">有空再说</text>
+    <text x="666" y="404" font-size="12.5" fill="#64748b">灰色 · 缩进 14 px · 字重 400 · 72% 不透明</text>
+    <rect x="654" y="421" width="2.5" height="29" fill="#a6aeb8"/>
+    <circle cx="684" cy="434" r="4.5" fill="#a6aeb8"/>
+    <text x="698" y="439" font-size="15.5" fill="#475569">看那篇论文</text>
+    <line x1="660" y1="462" x2="1052" y2="462" stroke="#dbe3ed"/>
+    <text x="666" y="484" font-size="11.5" fill="#64748b">既不重要也不紧急：先记下，别让它们挤占注意力。</text>
+  </g>
+
+  <!-- legend -->
+  <g class="q-sans">
+    <circle cx="204" cy="541" r="4" fill="#d1453b"/>
+    <text x="214" y="545" font-size="11.5" fill="#64748b">紧急且重要</text>
+    <circle cx="318" cy="541" r="4" fill="#2f9e63"/>
+    <text x="328" y="545" font-size="11.5" fill="#64748b">重要不紧急</text>
+    <circle cx="432" cy="541" r="4" fill="#e0a400"/>
+    <text x="442" y="545" font-size="11.5" fill="#64748b">紧急不重要</text>
+    <circle cx="546" cy="541" r="4" fill="#a6aeb8"/>
+    <text x="556" y="545" font-size="11.5" fill="#64748b">都不</text>
+    <text x="660" y="545" font-size="11.5" fill="#94a3b8">·  拖动条目只改顺序，点右侧彩色圆点才改象限</text>
+  </g>
+</svg>

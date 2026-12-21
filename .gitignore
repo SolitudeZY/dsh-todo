@@ -1,0 +1,21 @@
+# Local-only development probes (not part of the published plugin)
+_tools/
+
+# Local preview renders / scratch files
+.preview/
+.tmp/
+*.tmp
+
+# Dependencies (the published plugin has none)
+node_modules/
+
+# Logs and environment
+*.log
+.env
+.env.*
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

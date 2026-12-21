@@ -1,0 +1,54 @@
+{
+  "name": "dsh-todo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "可拖动的待办浮窗：四象限颜色与缩进表示紧急/重要程度，AI 可一次建多条，数据落盘到本地 JSON。",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "todo",
+    "floating-widget",
+    "web-ui",
+    "cordis"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout"
+      ]
+    }
+  },
+  "author": "SolitudeZY",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SolitudeZY/dsh-todo.git",
+    "directory": "plugin"
+  },
+  "homepage": "https://github.com/SolitudeZY/dsh-todo#readme",
+  "bugs": {
+    "url": "https://github.com/SolitudeZY/dsh-todo/issues"
+  },
+  "license": "MIT"
+}

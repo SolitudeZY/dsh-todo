@@ -1,0 +1,28 @@
+{
+  "meta": {
+    "title": "Todo float",
+    "description": "A draggable to-do window over the DSH frame: a four-quadrant list where color and indentation encode urgency and importance, a collapsed pill that keeps your workload visible, 0.8x-1.6x zoom, and restrained CSS motion. The agent can add, list, update and remove items through the todo tool; everything is stored in a local JSON file so nothing is lost when DSH closes unexpectedly. Visible only inside the DSH window."
+  },
+  "title": "TODO",
+  "empty": "No todos yet. Add one below.",
+  "add": "Add a todo",
+  "addPlaceholder": "Add a todo",
+  "running": "Running",
+  "items": "items",
+  "collapse": "Collapse to pill",
+  "expand": "Expand",
+  "lock": "Lock position",
+  "unlock": "Unlock position",
+  "zoomIn": "Larger",
+  "zoomOut": "Smaller",
+  "delete": "Delete",
+  "done": "Done",
+  "overdue": "Overdue",
+  "q1": "Urgent and important",
+  "q2": "Important, not urgent",
+  "q3": "Urgent, not important",
+  "q4": "Neither",
+  "loading": "Loading",
+  "error": "Could not reach the to-do service. Retrying on next focus.",
+  "warning": "The to-do file was damaged and has been rebuilt from the backup."
+}
